@@ -13,7 +13,7 @@ const DEFAULT_GRAPHIC_VIEW = 'prizepool';
 const GRAPHIC_CHANNEL = 'ctl-overlay-graphic';
 const BOUNTY_ID = 220919;
 const START = 250;
-const GOALS = [1500, 2000];
+const GOALS = [1500, 2000, 3000];
 const POLL_MS = 15000; // polling is the antichrist but not my api so
 
 const money = (dollars) =>
