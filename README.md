@@ -36,6 +36,53 @@ This overlay also writes to the following sources via obs-websocket:
 - `crestL` and `crestR` to set country flag icons.
 - the group `righttracker` to account for a OBS pixel shifting bug.
 
+## Auto Score from the Game
+
+With the config dock connected to OBS, paste this into the game's dev console (Ctrl+Shift+I).
+
+```js
+(() => {
+  window.ctlScoreStop?.();
+  const ws = new WebSocket('ws://127.0.0.1:4455');
+  let ready = false;
+  let scores = null;
+  let sent = '';
+  const flush = () => {
+    if (!ready || !scores || scores.join() === sent) return;
+    sent = scores.join();
+    ws.send(JSON.stringify({ op: 6, d: { requestType: 'BroadcastCustomEvent', requestId: sent, requestData: { eventData: { type: 'ctl-score', scores } } } }));
+  };
+  const update = (next) => {
+    if (next.length !== 2 || !next.every(Number.isFinite)) return;
+    scores = next;
+    flush();
+  };
+  ws.onmessage = (e) => {
+    const { op } = JSON.parse(e.data);
+    if (op === 0) ws.send(JSON.stringify({ op: 1, d: { rpcVersion: 1, eventSubscriptions: 0 } }));
+    if (op === 2) (ready = true), flush();
+  };
+  const text = (selector) => document.querySelector(selector)?.innerText.trim() ?? '';
+  const slide = document.getElementById('scoreslide');
+  const victory = document.getElementById('victory');
+  const watch = { attributes: true, attributeFilter: ['class'] };
+  const scoreObserver = new MutationObserver(() => {
+    if (!slide.classList.contains('pingedp1') && !slide.classList.contains('pingedp2')) return;
+    update([parseInt(text('#scoreslide_duel_p1 h1')), parseInt(text('#scoreslide_duel_p2 h1'))]);
+  });
+  const victoryObserver = new MutationObserver(() => {
+    if (victory.classList.contains('hidden')) return;
+    const match = text('#victory_sub').match(/^(\d+) - (\d+) POINTS$/);
+    if (!match) return;
+    const [winner, loser] = [Number(match[1]), Number(match[2])];
+    update(text('#victory_victor') === text('#scoreslide_duel_p1 p') ? [winner, loser] : [loser, winner]);
+  });
+  scoreObserver.observe(slide, watch);
+  victoryObserver.observe(victory, watch);
+  window.ctlScoreStop = () => (scoreObserver.disconnect(), victoryObserver.disconnect(), ws.close());
+})();
+```
+
 **Note:** Because this overlay updates its input through `localStorage`, updating config will only work through the OBS dock panel.
 
 ## License

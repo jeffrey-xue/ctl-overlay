@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PRESETS } from '../config/presets';
 import MatchupHistoryConfig from '../components/shared/MatchupHistoryConfig';
-import { setMatchupScores } from '../util/obs';
+import { onObsCustomEvent, setMatchupScores } from '../util/obs';
 import useObsConnection from '../hooks/useObsConnection';
 import {
   MIN_START_ROW,
@@ -452,6 +452,16 @@ const PlayerOverlayConfig = () => {
     const timeout = setTimeout(() => setConfirmingReset(false), 3000);
     return () => clearTimeout(timeout);
   }, [confirmingReset]);
+
+  useEffect(
+    () =>
+      onObsCustomEvent(({ type, scores }) => {
+        if (type !== 'ctl-score' || !Array.isArray(scores) || scores.length !== 2) return;
+        if (!scores.every((score) => Number.isFinite(score) && score >= 0)) return;
+        setGameScores(scores.map(String));
+      }),
+    []
+  );
 
   useEffect(() => {
     if (obsConnection.status !== 'connected') return;
