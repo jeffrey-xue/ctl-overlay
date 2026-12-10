@@ -53,3 +53,8 @@ export async function setMatchupScores(matchups) {
     setText('scoreright', String(totals.right)),
   ]);
 }
+
+export function onObsCustomEvent(callback) {
+  obs.on('CustomEvent', callback);
+  return () => obs.off('CustomEvent', callback);
+}
